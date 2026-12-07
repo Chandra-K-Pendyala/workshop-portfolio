@@ -1,0 +1,52 @@
+# The portfolio on the home server (DEPLOY.md has every step). Usual commands:
+#   scripts/deploy.sh                         build and start, then check it answers
+#   docker compose --profile tunnel up -d     also start the Cloudflare Tunnel connector
+# The site listens on 127.0.0.1:3030 only; visitors arrive through the tunnel.
+name: workshop-portfolio
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+# The server runs Watchtower, which updates and restarts containers on its own.
+# Updates here go through scripts/deploy.sh instead, so opt every service out.
+x-labels: &labels
+  com.centurylinklabs.watchtower.enable: "false"
+
+services:
+  web:
+    build: .
+    image: workshop-portfolio
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3030:8080"
+    # A static site needs nothing writable except nginx's temp files.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    logging: *logging
+    labels: *labels
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.9.3
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      web:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    logging: *logging
+    labels: *labels

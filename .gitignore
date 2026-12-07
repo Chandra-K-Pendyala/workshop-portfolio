@@ -1,0 +1,23 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+*.log
+
+# Your real profile lives in its own private repo, cloned into content/.
+# The public repo only ships the sample in content.example/.
+content/
+
+# Local-only files
+_archive/
+references/
+.env
+.env.*
+!.env.example
+.DS_Store
+shots/
+__pycache__/
+*.pyc
+
+# Denoised bake masters (large EXR files), kept so the atlases can be re-encoded without baking
+blender/cache/

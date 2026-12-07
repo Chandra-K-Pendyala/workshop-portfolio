@@ -1,0 +1,14 @@
+# Only what the build needs. content/ stays in (it is the profile), but not its git history.
+.git
+content/.git
+node_modules
+dist
+coverage
+shots
+references
+_archive
+blender
+*.log
+.env*
+!.env.example
+.DS_Store

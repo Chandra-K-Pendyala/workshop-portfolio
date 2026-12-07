@@ -1,0 +1,60 @@
+{
+  "size": 4096,
+  "samples": 64,
+  "theme": "dark",
+  "denoised": true,
+  "webp_quality": 92,
+  "groups": {
+    "shell": {
+      "objects": 1,
+      "movers": 0,
+      "file": "bake_shell.webp",
+      "small": "bake_shell_2k.webp",
+      "px_per_m": 215
+    },
+    "desk": {
+      "objects": 6,
+      "movers": 4,
+      "file": "bake_desk.webp",
+      "small": "bake_desk_2k.webp",
+      "px_per_m": 482
+    },
+    "ops": {
+      "objects": 13,
+      "movers": 10,
+      "file": "bake_ops.webp",
+      "small": "bake_ops_2k.webp",
+      "px_per_m": 645
+    },
+    "k8s": {
+      "objects": 2,
+      "movers": 1,
+      "file": "bake_k8s.webp",
+      "small": "bake_k8s_2k.webp",
+      "px_per_m": 667
+    },
+    "homelab": {
+      "objects": 2,
+      "movers": 1,
+      "file": "bake_homelab.webp",
+      "small": "bake_homelab_2k.webp",
+      "px_per_m": 583
+    },
+    "bench": {
+      "objects": 4,
+      "movers": 2,
+      "file": "bake_bench.webp",
+      "small": "bake_bench_2k.webp",
+      "px_per_m": 792
+    },
+    "decor": {
+      "objects": 1,
+      "movers": 0,
+      "file": "bake_decor.webp",
+      "small": "bake_decor_2k.webp",
+      "px_per_m": 653
+    }
+  },
+  "glb": "workshop.glb",
+  "nodes": 219
+}
