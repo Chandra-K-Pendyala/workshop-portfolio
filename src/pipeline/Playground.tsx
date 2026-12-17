@@ -20,7 +20,6 @@ import {
 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { play } from '@/audio/sound';
 import {
   completedCount,
   ENV_LABELS,
@@ -78,7 +77,6 @@ export function Playground({ id, heading = 'h2' }: { id?: string; heading?: 'h2'
 
   const run = () => {
     if (!startable) return;
-    play('tap');
     dispatch({ type: 'START' });
   };
 
@@ -358,7 +356,7 @@ function Actions({ retryRef, rollbackRef }: { retryRef: React.RefObject<HTMLButt
   return (
     <div className="actions">
       {a.retry && (
-        <button ref={retryRef} type="button" className="btn btn--primary" onClick={() => (play('tap'), dispatch({ type: 'RETRY' }))} data-testid="retry">
+        <button ref={retryRef} type="button" className="btn btn--primary" onClick={() => dispatch({ type: 'RETRY' })} data-testid="retry">
           <Wrench size={18} aria-hidden="true" /> {a.primary}
         </button>
       )}
@@ -367,7 +365,7 @@ function Actions({ retryRef, rollbackRef }: { retryRef: React.RefObject<HTMLButt
           ref={rollbackRef}
           type="button"
           className={a.unhealthy ? 'btn btn--primary btn--lg' : 'btn btn--secondary'}
-          onClick={() => (play('tap'), dispatch({ type: 'ROLLBACK' }))}
+          onClick={() => dispatch({ type: 'ROLLBACK' })}
           data-testid="rollback"
         >
           <Undo2 size={20} aria-hidden="true" /> {a.unhealthy ? 'Rollback' : `Roll back to ${a.previous}`}
@@ -387,7 +385,7 @@ function Actions({ retryRef, rollbackRef }: { retryRef: React.RefObject<HTMLButt
       <button
         type="button"
         className="btn btn--secondary btn--sm"
-        onClick={() => (play('tap'), dispatch({ type: 'RESET' }))}
+        onClick={() => dispatch({ type: 'RESET' })}
         disabled={a.pristine}
         data-testid="reset"
       >

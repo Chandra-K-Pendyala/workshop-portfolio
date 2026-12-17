@@ -17,7 +17,8 @@ function audio() {
     if (!Ctor) return null;
     ctx = new Ctor();
   }
-  if (ctx.state === 'suspended') void ctx.resume();
+  // 'suspended' until a gesture; iOS Safari also says 'interrupted' after a call or an app switch.
+  if (ctx.state !== 'running') void ctx.resume().catch(() => {});
   return ctx;
 }
 
@@ -77,6 +78,70 @@ export function play(tone: Tone, force = false) {
       note(ac, t, 880, 0.35, { to: 440, gain: 0.05 });
       break;
   }
+}
+
+/**
+ * A light haptic tick on phones, from inside the tap's own event handler. Android has the
+ * Vibration API. iOS Safari has none, but switching a native switch control ticks (iOS 18 and
+ * later), so a hidden one is switched. Elsewhere this does nothing.
+ */
+function buzz() {
+  if (typeof window === 'undefined' || !window.matchMedia('(pointer: coarse)').matches) return;
+  try {
+    if (typeof navigator.vibrate === 'function') {
+      navigator.vibrate(10);
+      return;
+    }
+    const label = document.createElement('label');
+    label.setAttribute('aria-hidden', 'true');
+    label.style.display = 'none';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.setAttribute('switch', '');
+    label.append(input);
+    document.head.append(label);
+    label.click();
+    label.remove();
+  } catch {
+    /* no haptics on this device */
+  }
+}
+
+/** A haptic tick, only with sound on (the sound switch covers both). */
+export function haptic(force = false) {
+  if (force || usePrefs.getState().sound) buzz();
+}
+
+let lastTap = 0;
+
+/** Tap feedback: a soft click, plus a haptic tick on phones. Only with sound on, unless forced. */
+export function feedback(force = false) {
+  if (!force && !usePrefs.getState().sound) return;
+  // One gesture can fire two clicks (a label, then its control): it gets one tap.
+  const now = performance.now();
+  if (now - lastTap < 80) return;
+  lastTap = now;
+  play('tap', true);
+  buzz();
+}
+
+const INTERACTIVE =
+  'a[href], button, label, summary, select, input[type="checkbox"], input[type="radio"], [role="button"], [role="switch"], [role="tab"], [role="menuitem"], [role="link"]';
+
+/**
+ * Tap feedback for every link and control, from one listener: any real click (mouse, touch or
+ * keyboard) on something interactive. Scripted clicks don't count, disabled controls stay quiet,
+ * and controls that play their own tone carry data-sound="own". Returns the unsubscribe function.
+ */
+export function bindUiSounds() {
+  const onClick = (e: MouseEvent) => {
+    if (!e.isTrusted || !usePrefs.getState().sound) return;
+    const el = e.target instanceof Element ? e.target.closest(INTERACTIVE) : null;
+    if (!el || el.closest('[data-sound="own"]') || el.getAttribute('aria-disabled') === 'true') return;
+    feedback();
+  };
+  document.addEventListener('click', onClick, true);
+  return () => document.removeEventListener('click', onClick, true);
 }
 
 /** Plays tones on simulation transitions. Returns the unsubscribe function. */

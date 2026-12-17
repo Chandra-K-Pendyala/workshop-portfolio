@@ -638,6 +638,42 @@ async function simTests(browser) {
     await waitText(page, '[data-testid="challenge"]', 'The challenge stopped', 2000);
     await ctx.close();
   });
+
+  await test('with sound on, every tap gives one soft click; scripted clicks and sound off stay silent', async () => {
+    const ctx = await browser.newContext(DESKTOP);
+    // Each note is one oscillator: count them.
+    await ctx.addInitScript(() => {
+      window.__tones = 0;
+      const start = AudioScheduledSourceNode.prototype.start;
+      AudioScheduledSourceNode.prototype.start = function (...args) {
+        window.__tones++;
+        return start.apply(this, args);
+      };
+    });
+    const page = await open(ctx, '/');
+    const taps = async (act) => {
+      const before = await page.evaluate(() => window.__tones);
+      await act();
+      await page.waitForTimeout(150);
+      return (await page.evaluate(() => window.__tones)) - before;
+    };
+    const sound = page.getByRole('switch', { name: 'Sound' }).first();
+    const steps = [
+      ['"Explore pipeline" with sound off', () => page.getByRole('button', { name: 'Explore pipeline' }).click(), 0],
+      ['turning sound on', () => sound.click(), 1],
+      ['"Hide pipeline details"', () => page.getByRole('button', { name: 'Hide pipeline details' }).click(), 1],
+      ['a scripted click', () => page.evaluate(() => document.querySelector('.disclosure').click()), 0],
+      ['the Work link', () => page.getByRole('link', { name: 'Work', exact: true }).first().click(), 1],
+      ['a case study card', () => page.locator('a.case-card').first().click(), 1],
+      ['turning sound off', () => sound.click(), 0],
+      ['the Lab link with sound off', () => page.getByRole('link', { name: 'Lab', exact: true }).first().click(), 0],
+    ];
+    for (const [what, act, want] of steps) {
+      const got = await taps(act);
+      assert(got === want, `${what}: ${got} taps, expected ${want}`);
+    }
+    await ctx.close();
+  });
 }
 
 async function sceneTests(browser) {
@@ -647,6 +683,17 @@ async function sceneTests(browser) {
     const ctx = await browser.newContext(DESKTOP);
     const page = await open(ctx, '/lab/');
     await stageReady(page, 'pipeline');
+    // Sound on first, so a module click can be checked for its one tap. (The switch is clicked before
+    // anything is measured: Playwright scrolls the page when it clicks inside the pinned header.)
+    await page.evaluate(() => {
+      window.__tones = 0;
+      const start = AudioScheduledSourceNode.prototype.start;
+      AudioScheduledSourceNode.prototype.start = function (...args) {
+        window.__tones++;
+        return start.apply(this, args);
+      };
+    });
+    await page.getByRole('switch', { name: 'Sound' }).first().click();
     const rail = page.locator('.playground');
     const found = {};
     for (const stage of ['Commit', 'Build', 'Test', 'Package', 'Deploy', 'Monitor']) {
@@ -676,10 +723,13 @@ async function sceneTests(browser) {
     assert(stages.length >= 5, `hover labels found for only ${stages.join(', ') || 'no modules'}`);
     for (const stage of stages.slice(0, 3)) {
       const { x, y } = found[stage];
+      const before = await page.evaluate(() => window.__tones);
       await page.mouse.click(x, y);
       const btn = rail.getByRole('button', { name: new RegExp(`^${stage}:`) });
       await page.waitForTimeout(150);
       assert((await btn.getAttribute('aria-pressed')) === 'true', `clicking the ${stage} module did not select it`);
+      const taps = (await page.evaluate(() => window.__tones)) - before;
+      assert(taps === 1, `clicking the ${stage} module with sound on gave ${taps} taps`);
       await page.mouse.click(x, y);
       await page.waitForTimeout(150);
       assert((await btn.getAttribute('aria-pressed')) === 'false', `clicking the ${stage} module again did not deselect it`);
@@ -889,6 +939,33 @@ async function reducedMotionTests(browser) {
 
 async function phoneTests(browser) {
   console.log('\nPhone (390 × 844, touch)');
+
+  await test('with sound on, a tap gives a soft click and a haptic tick', async () => {
+    const ctx = await browser.newContext(PHONE);
+    await ctx.addInitScript(() => {
+      window.__tones = 0;
+      const start = AudioScheduledSourceNode.prototype.start;
+      AudioScheduledSourceNode.prototype.start = function (...args) {
+        window.__tones++;
+        return start.apply(this, args);
+      };
+      window.__buzz = 0;
+      navigator.vibrate = () => (window.__buzz++, true);
+    });
+    const page = await open(ctx, '/work/');
+    const count = async () => (await page.evaluate(() => [window.__tones, window.__buzz])).join(' tones, ') + ' haptics';
+    await page.getByRole('button', { name: 'Open menu' }).tap();
+    const menu = page.getByRole('dialog', { name: 'Menu' });
+    await menu.waitFor({ timeout: 2000 });
+    assert((await count()) === '0 tones, 0 haptics', `with sound off a tap gave ${await count()}`);
+    await menu.getByRole('switch', { name: 'Sound' }).tap();
+    await page.waitForTimeout(150);
+    assert((await count()) === '1 tones, 1 haptics', `turning sound on gave ${await count()}`);
+    await menu.getByRole('link', { name: 'Lab', exact: true }).tap();
+    await page.waitForTimeout(150);
+    assert((await count()) === '2 tones, 2 haptics', `after a menu link: ${await count()} in total`);
+    await ctx.close();
+  });
 
   await test('the menu opens with focus inside, closes on Escape and navigates', async () => {
     const ctx = await browser.newContext(PHONE);

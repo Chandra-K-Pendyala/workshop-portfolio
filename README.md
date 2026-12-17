@@ -16,7 +16,7 @@ The portfolio of a senior DevOps and infrastructure engineer, built around one i
 - It appears on the first visit to the home page in a browser session. Deep links never show it. `public/boot.js` decides before the first paint, so the home page never flashes first.
 - A small 3D terminal types `$ whoami`, answers with the owner's name, then shows "Ready to explore."
 - Enter, the "Enter portfolio" button, "Skip introduction" or Escape continues to the site.
-- Sound is off by default. The tones are synthesised in the browser (`src/audio/sound.ts`). There are no audio files.
+- Sound is off by default. Once it's on, every tap on a link or control gives a soft click, with a light haptic tick on phones that allow one, and the deployment simulation has its own tones. They are synthesised in the browser (`src/audio/sound.ts`); there are no audio files.
 - `?intro=0` skips it, and "Replay introduction" in the footer shows it again.
 
 ## The deployment simulation

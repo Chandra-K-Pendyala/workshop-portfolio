@@ -4,6 +4,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { STATUS_WORDS } from '@/pipeline/info';
 import type { SceneProps } from '@/scene/SceneStage';
+import { feedback } from '@/audio/sound';
 import { STAGE_LABELS, type StageId } from '@/sim/model';
 import { dispatch, getSim, useSim } from '@/sim/store';
 import {
@@ -519,6 +520,7 @@ function Machine({ quality, reducedMotion, onReady, apiRef, active }: SceneProps
     if (!id) return;
     e.stopPropagation();
     dispatch({ type: 'SELECT_STAGE', stage: getSim().selected === id ? null : id });
+    feedback();
   };
 
   const labels = [...new Set([selected, hover].filter(Boolean))] as StageId[];

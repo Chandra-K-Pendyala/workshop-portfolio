@@ -1,6 +1,5 @@
 import { ArrowRight, ChevronDown, Layers, Undo2, Wrench } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
-import { play } from '@/audio/sound';
 import { ENV_LABELS } from '@/sim/model';
 import { dispatch, useSim, useSimClock } from '@/sim/store';
 import { outcomeOf, primaryAction } from './info';
@@ -19,7 +18,6 @@ export function Strip({ expanded, onToggle, controls }: { expanded: boolean; onT
 
   const act = () => {
     if (view.action === 'busy') return;
-    play('tap');
     if (view.action === 'start') dispatch({ type: 'START' });
     else if (view.action === 'retry') dispatch({ type: 'RETRY' });
     else dispatch({ type: 'ROLLBACK' });

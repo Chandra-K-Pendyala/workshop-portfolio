@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { bindSimSounds } from '@/audio/sound';
+import { bindSimSounds, bindUiSounds } from '@/audio/sound';
 import { Intro, useIntro } from '@/intro/Intro';
 import { About } from '@/pages/About';
 import { Home } from '@/pages/Home';
@@ -70,7 +70,12 @@ export function App() {
 
   useEffect(() => {
     loadPrefs();
-    return bindSimSounds();
+    const offSim = bindSimSounds();
+    const offUi = bindUiSounds();
+    return () => {
+      offSim();
+      offUi();
+    };
   }, []);
 
   if (route.name === 'resume') return <ResumePage />;

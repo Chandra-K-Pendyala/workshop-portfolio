@@ -1,7 +1,6 @@
 import { ArrowDown, Play, RotateCcw, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { play } from '@/audio/sound';
 import { prefersReducedMotion } from '@/prefs';
 import { Link } from '@/router';
 import { useSim } from '@/sim/store';
@@ -27,10 +26,7 @@ export function ChallengePanel({ challenge, playgroundId }: { challenge: Challen
     }
   }, [state]);
 
-  const start = () => {
-    play('tap');
-    startChallenge(challenge);
-  };
+  const start = () => startChallenge(challenge);
 
   return (
     <section ref={root} className="challenge" data-state={state} aria-labelledby={titleId} data-testid="challenge">

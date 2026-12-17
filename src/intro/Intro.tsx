@@ -2,7 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { create } from 'zustand';
-import { play } from '@/audio/sound';
+import { haptic, play } from '@/audio/sound';
 import { content } from '@/content';
 import { useReducedMotion } from '@/prefs';
 import { SceneStage } from '@/scene/SceneStage';
@@ -136,6 +136,7 @@ export function Intro() {
 
   const enter = () => {
     play('enter');
+    haptic();
     finish(!reduced);
   };
 
@@ -190,7 +191,7 @@ export function Intro() {
         <p id="intro-title" className="intro__title">
           Welcome to my portfolio.
         </p>
-        <button type="button" className="btn btn--primary btn--lg" onClick={enter} data-testid="enter">
+        <button type="button" className="btn btn--primary btn--lg" onClick={enter} data-testid="enter" data-sound="own">
           Enter portfolio <ArrowRight size={22} aria-hidden="true" />
         </button>
         <div className="intro__sound">
