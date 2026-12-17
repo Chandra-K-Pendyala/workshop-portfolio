@@ -1,24 +1,26 @@
 {
-  "name": "workshop-portfolio",
+  "name": "reliable-by-design-portfolio",
   "private": true,
   "version": "0.1.0",
-  "description": "An interactive 3D miniature engineer's workshop portfolio built with React Three Fiber.",
+  "description": "Reliable by Design: a portfolio with an interactive 3D software delivery machine (React, Three.js, Blender).",
   "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite --port 5173 --strictPort --host 127.0.0.1",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
     "preview": "vite preview --port 4173 --strictPort --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "e2e": "node scripts/e2e.mjs",
     "shots": "node scripts/shots.mjs",
-    "interactions": "node scripts/interactions.mjs"
+    "posters": "node scripts/posters.mjs",
+    "resume": "node scripts/resume.mjs",
+    "og": "node scripts/og-image.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.0",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
-    "gsap": "^3.15.0",
     "lucide-react": "^1.67.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -6,7 +6,8 @@ coverage/
 
 # Your real profile lives in its own private repo, cloned into content/.
 # The public repo only ships the sample in content.example/.
-content/
+# The leading slash matters: without it, src/content/ (the site's own code) is ignored too.
+/content/
 
 # Local-only files
 _archive/

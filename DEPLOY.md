@@ -1,4 +1,4 @@
-# Deploying the workshop portfolio
+# Deploying the portfolio
 
 This guide covers setting up, running and updating the portfolio on your own Linux server with Docker.
 
@@ -11,7 +11,7 @@ This guide covers setting up, running and updating the portfolio on your own Lin
 
 ## Two repositories
 
-- The engine repo (public): the code, the Blender scripts and the baked 3D model. It builds on its own with the sample profile in `content.example/`.
+- The engine repo (public): the code, the Blender scripts and the exported 3D models. It builds on its own with the sample profile in `content.example/`.
 - The content repo (private): the real profile (`content/site.ts`, `meta.json`, images and `resume.pdf`). It is cloned into `./content` inside the engine folder, and the build uses it when `content/site.ts` exists.
 
 ## Prerequisites
@@ -123,7 +123,8 @@ curl -sI https://<your-domain>/ | grep -i -e "^HTTP" -e content-security-policy
 
 Open the following URLs in a browser:
 - `https://<your-domain>/`
-- `https://<your-domain>/?view=classic`
+- `https://<your-domain>/lab/` (the playground runs a simulated deployment)
+- `https://<your-domain>/nope/` (should show the not-found page)
 
 ## Updating
 
@@ -146,8 +147,8 @@ To revert to a previous state:
 
 ## Notes
 
-- The page itself is always revalidated. Files in `/assets/` have content hashes and are cached for a year. Model files in `/models/` carry a content hash in their URL and are cached for 30 days. A new release shows up on the next page load.
-- The résumé PDF is made on a development machine from the running site with `node scripts/resume.mjs` and committed to the content repo. It never contains a phone number or address.
+- The page itself is always revalidated. Files in `/assets/` have content hashes and are cached for a year. Model files in `/models/` carry a content hash in their URL and are cached for 30 days. Pictures in `/media/` (posters and icons) keep stable names and are cached for a day. A new release shows up on the next page load.
+- The résumé PDF is printed on a development machine from the built site with `npm run build && npm run resume` and committed to the content repo. The share card `og.jpg` is made the same way with `npm run og`. It never contains a phone number or address.
 
 ## Logs
 

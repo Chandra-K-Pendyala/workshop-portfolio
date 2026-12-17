@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# The workshop is a static site: Node builds it, an unprivileged nginx serves it (DEPLOY.md).
+# The portfolio is a static site: Node builds it, an unprivileged nginx serves it (DEPLOY.md).
 # Clone the private profile repo into ./content before building; without it the image
 # is built from the sample profile in content.example/.
 

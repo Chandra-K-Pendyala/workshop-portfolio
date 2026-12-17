@@ -1,81 +1,91 @@
-import { lazy, Suspense, useEffect } from 'react';
-import { useWorkshop } from '@/store/workshop';
-import { ClassicView } from '@/ui/ClassicView';
-import { Hero } from '@/ui/Hero';
-import { JourneyOverlay, useVisitMeasurement } from '@/ui/JourneyOverlay';
-import { Navigation } from '@/ui/Navigation';
-import { ProjectModal } from '@/ui/ProjectModal';
-import { ResumePage } from '@/ui/ResumePage';
-import { SceneBoundary } from '@/ui/SceneBoundary';
-import { useTypedSecrets } from '@/ui/useTypedSecrets';
-import { StationPanel } from '@/ui/StationPanel';
+import { useEffect, useRef } from 'react';
+import { bindSimSounds } from '@/audio/sound';
+import { Intro, useIntro } from '@/intro/Intro';
+import { About } from '@/pages/About';
+import { Home } from '@/pages/Home';
+import { Lab } from '@/pages/Lab';
+import { NotFound } from '@/pages/NotFound';
+import { ProjectPage } from '@/pages/Project';
+import { ResumePage } from '@/pages/Resume';
+import { Work } from '@/pages/Work';
+import { loadPrefs } from '@/prefs';
+import { navigationKind, usePath } from '@/router';
+import { matchRoute, type Route, routeMeta } from '@/routes';
+import { SimAnnouncer } from '@/ui/common';
+import { Footer } from '@/ui/Footer';
+import { Header } from '@/ui/Header';
 
-const WorkshopScene = lazy(() => import('@/experience/WorkshopScene'));
-
-function Loading() {
-  const phase = useWorkshop((s) => s.phase);
-  const progress = useWorkshop((s) => s.loadProgress);
-  const pct = phase === 'loading' ? Math.round(progress) : 100;
-  return (
-    <div
-      aria-live="polite"
-      className={`pointer-events-none absolute inset-0 z-40 grid place-items-center transition-opacity duration-700 ${phase === 'loading' ? 'opacity-100' : 'opacity-0'}`}
-    >
-      <div className="w-56 text-center">
-        <p className="text-[0.95rem] font-semibold text-paper">Opening the workshop…</p>
-        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-paper/25" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-          <div className="h-full rounded-full bg-paper transition-[width] duration-300" style={{ width: `${Math.max(6, pct)}%` }} />
-        </div>
-      </div>
-    </div>
-  );
+function Page({ route }: { route: Route }) {
+  switch (route.name) {
+    case 'home':
+      return <Home />;
+    case 'work':
+      return <Work />;
+    case 'project':
+      return <ProjectPage id={route.id} />;
+    case 'lab':
+      return <Lab />;
+    case 'about':
+      return <About />;
+    case 'resume':
+      return <ResumePage />;
+    case 'notfound':
+      return <NotFound />;
+  }
 }
 
-function Toast() {
-  const toast = useWorkshop((s) => s.toast);
-  if (!toast) return null;
-  return (
-    <div role="status" className="glass fade-up absolute bottom-16 left-1/2 z-40 max-w-[min(30rem,calc(100vw-2rem))] -translate-x-1/2 rounded-2xl px-5 py-3 text-center text-[0.92rem] font-medium text-ink">
-      {toast}
-    </div>
-  );
+/** Title, scroll and focus on client-side navigation (the first load keeps the browser's own behaviour). */
+function useRouteChange(path: string, route: Route) {
+  const first = useRef(true);
+  useEffect(() => {
+    const meta = routeMeta(route);
+    document.title = meta.title;
+    document.querySelector('meta[name="description"]')?.setAttribute('content', meta.description);
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (navigationKind() === 'push') {
+      const hash = window.location.hash.slice(1);
+      const target = hash ? document.getElementById(decodeURIComponent(hash)) : null;
+      if (target) target.scrollIntoView();
+      else window.scrollTo(0, 0);
+    }
+    const h1 = document.querySelector<HTMLElement>('main h1');
+    if (h1) {
+      h1.tabIndex = -1;
+      h1.focus({ preventScroll: true });
+    }
+  }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 export function App() {
-  const view = useWorkshop((s) => s.view);
-  useEffect(() => {
-    document.body.dataset.view = view;
-  }, [view]);
-  if (view === 'classic') return <ClassicView />;
-  if (view === 'resume') return <ResumePage />;
-  return <Workshop />;
-}
+  const path = usePath();
+  const route = matchRoute(path);
+  const introOpen = useIntro((s) => s.open);
+  useRouteChange(path, route);
 
-function Workshop() {
-  const phase = useWorkshop((s) => s.phase);
-  useTypedSecrets();
-  useVisitMeasurement();
   useEffect(() => {
-    document.body.dataset.phase = phase;
-  }, [phase]);
+    loadPrefs();
+    return bindSimSounds();
+  }, []);
+
+  if (route.name === 'resume') return <ResumePage />;
+
   return (
-    <main className="relative h-full w-full overflow-hidden">
-      <div className={`absolute inset-0 transition-opacity duration-1000 ${phase === 'loading' ? 'opacity-0' : 'opacity-100'}`}>
-        <SceneBoundary>
-          <Suspense fallback={null}>
-            <WorkshopScene />
-          </Suspense>
-        </SceneBoundary>
+    <>
+      <div className="app" inert={introOpen}>
+        <a className="skip-link" href="#main">
+          Skip to content
+        </a>
+        <Header route={route} />
+        <main id="main" tabIndex={-1}>
+          <Page route={route} />
+        </main>
+        <Footer />
       </div>
-      {/* A soft vignette, as in a cinematic still: the corners sink into the night. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[1]" style={{ background: 'radial-gradient(ellipse 75% 70% at 56% 52%, transparent 58%, rgb(9 8 15 / 0.55) 100%)' }} />
-      <JourneyOverlay />
-      <Navigation />
-      <Hero />
-      <StationPanel />
-      <ProjectModal />
-      <Toast />
-      <Loading />
-    </main>
+      <Intro />
+      <SimAnnouncer />
+    </>
   );
 }

@@ -15,14 +15,11 @@ const contentDir = fs.existsSync(path.join(privateContent, 'site.ts'))
   ? privateContent
   : path.join(root, 'content.example');
 
-// The model files keep fixed names, so their URLs carry a content hash: a new bake is never served from an old cache.
-// Every file counts, the atlases too: re-encoding them (bake.py --encode-only) changes neither the GLB nor the manifest.
+// Model files keep fixed names, so their URLs carry a content hash: a new export is never served from an old cache.
 function modelVersion() {
   const hash = createHash('sha256');
-  const dir = path.join(root, 'public', 'models');
-  const files = fs.existsSync(dir)
-    ? fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile() && !e.name.startsWith('.')).map((e) => e.name).sort()
-    : [];
+  const dir = path.join(root, 'public', 'models', 'rbd');
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => !f.startsWith('.')).sort() : [];
   for (const f of files) {
     hash.update(f);
     hash.update(fs.readFileSync(path.join(dir, f)));
@@ -33,7 +30,10 @@ function modelVersion() {
 type Meta = { title: string; description: string; url: string; author: string; /** Share image in the content folder, served at the site root. */ image?: string };
 const meta = JSON.parse(fs.readFileSync(path.join(contentDir, 'meta.json'), 'utf8')) as Meta;
 
-/** Fills %META_TITLE%-style placeholders in index.html from the content folder. */
+/**
+ * Fills the site-wide placeholders in index.html and adds the share image tags. Per-page titles,
+ * descriptions and canonical URLs are written by the prerenderer (scripts/prerender.mjs).
+ */
 function siteMeta(values: Meta): Plugin {
   const escape = (s: string) =>
     s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -49,9 +49,6 @@ function siteMeta(values: Meta): Plugin {
       const imageUrl = hasImage ? new URL(path.basename(imagePath), values.url).href : '';
       const share = [
         `<meta name="twitter:card" content="${hasImage ? 'summary_large_image' : 'summary'}" />`,
-        `<meta name="twitter:title" content="${escape(values.title)}" />`,
-        `<meta name="twitter:description" content="${escape(values.description)}" />`,
-        `<link rel="canonical" href="${escape(values.url)}" />`,
         ...(hasImage
           ? [
               `<meta property="og:image" content="${escape(imageUrl)}" />`,
@@ -64,8 +61,11 @@ function siteMeta(values: Meta): Plugin {
       ].join('\n    ');
       return filled.replace('</head>', `    ${share}\n  </head>`);
     },
-    generateBundle() {
-      if (hasImage) this.emitFile({ type: 'asset', fileName: path.basename(imagePath), source: fs.readFileSync(imagePath) });
+    generateBundle(options) {
+      // The client build only: the server bundle for prerendering needs no copy.
+      if (hasImage && !options.dir?.includes('dist-ssr')) {
+        this.emitFile({ type: 'asset', fileName: path.basename(imagePath), source: fs.readFileSync(imagePath) });
+      }
     },
   };
 }
@@ -74,6 +74,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), siteMeta(meta)],
   define: {
     __MODEL_VERSION__: JSON.stringify(modelVersion()),
+    __BUILD_YEAR__: JSON.stringify(new Date().getFullYear()),
   },
   resolve: {
     alias: {
