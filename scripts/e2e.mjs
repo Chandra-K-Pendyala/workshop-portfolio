@@ -19,7 +19,8 @@ const PORT = Number(process.env.E2E_PORT || 4180);
 const BASE = `http://127.0.0.1:${PORT}`;
 const DESKTOP = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 };
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
-const ROUTES = ['/', '/work/', '/work/srank-tls/', '/work/haproxy-analytics/', '/work/homelab/', '/work/memento/', '/work/ambient-home/', '/lab/', '/about/', '/resume/'];
+const CASES = ['/work/tls-automation/', '/work/cloud-cost/', '/work/infrastructure-modernization/', '/work/security-posture/', '/work/disaster-recovery/'];
+const ROUTES = ['/', '/work/', ...CASES, '/work/srank-tls/', '/work/haproxy-analytics/', '/work/homelab/', '/work/memento/', '/work/ambient-home/', '/lab/', '/about/', '/resume/'];
 
 // ----------------------------------------------------------------------------- harness
 
@@ -320,6 +321,59 @@ async function routeTests(browser) {
     await ctx.close();
   });
 
+  await test('professional case studies have their own pages, with only the parts that have facts', async () => {
+    const ctx = await browser.newContext(DESKTOP);
+    const page = await open(ctx, '/work/');
+    await page.getByRole('link', { name: /Automating TLS renewals at scale/ }).click();
+    await page.waitForURL(`${BASE}/work/tls-automation/`);
+    assert(await page.getByRole('heading', { level: 1, name: 'Automating TLS renewals at scale' }).isVisible(), 'case study title missing');
+    for (const h of ['Problem', 'Approach', 'Results']) {
+      assert(await page.getByRole('heading', { name: h, exact: true }).isVisible(), `missing "${h}" section`);
+    }
+    for (const h of ['Constraints', 'Trade-offs', 'Lessons learned', 'Testing and validation']) {
+      assert((await page.getByRole('heading', { name: h, exact: true }).count()) === 0, `"${h}" shown with nothing verified to say`);
+    }
+    for (const path of CASES) {
+      const res = await page.goto(`${BASE}${path}`);
+      assert(res?.status() === 200, `${path} answered ${res?.status()}`);
+      assert((await page.locator('h1').count()) === 1, `${path} has no single h1`);
+      assert(await page.locator('.case-result__value').isVisible(), `${path} shows no result`);
+    }
+    await ctx.close();
+  });
+
+  await test('the home page keeps the hero and lists the sections in order; impact figures link to their evidence', async () => {
+    const ctx = await browser.newContext(DESKTOP);
+    const page = await open(ctx, '/');
+    const h2 = await page.locator('main h2').evaluateAll((els) => els.map((el) => el.textContent.trim()));
+    const order = ['Engineering impact.', 'Selected professional work', 'Personal projects', 'Certifications and expertise', 'Professional experience', 'Engineering philosophy', 'Let’s build something reliable.'];
+    const found = order.map((h) => h2.indexOf(h));
+    assert(found.every((i) => i >= 0) && found.every((i, n) => n === 0 || i > found[n - 1]), `home sections out of order: ${h2.join(' | ')}`);
+    assert(await page.getByRole('heading', { level: 1, name: /Reliable by\s*design\./ }).isVisible(), 'hero headline changed');
+    const certs = await page.locator('.cert-list').innerText();
+    assert(!/\b(active|valid until|expires|current)\b/i.test(certs), `certifications claim validity: ${certs}`);
+    await page.locator('.impact').getByRole('link', { name: /17,000\+/ }).click();
+    await page.waitForURL(`${BASE}/work/tls-automation/`);
+    await page.goBack();
+    await page.locator('.impact').getByRole('link', { name: /9\+ years/ }).click();
+    await page.waitForURL(`${BASE}/work/#experience-title`);
+    await page.waitForFunction(() => {
+      const r = document.getElementById('experience-title')?.getBoundingClientRect();
+      return !!r && r.top >= 0 && r.top < innerHeight;
+    }, null, { timeout: 3000 });
+    await ctx.close();
+  });
+
+  await test('the Work page lists professional work first, then more work, projects, experience and education', async () => {
+    const ctx = await browser.newContext(DESKTOP);
+    const page = await open(ctx, '/work/');
+    const h2 = await page.locator('main h2').evaluateAll((els) => els.map((el) => el.textContent.trim()));
+    const order = ['Selected professional work', 'Additional engineering work', 'Personal projects', 'Professional experience', 'Education'];
+    const found = order.map((h) => h2.indexOf(h));
+    assert(found.every((i) => i >= 0) && found.every((i, n) => n === 0 || i > found[n - 1]), `Work sections out of order: ${h2.join(' | ')}`);
+    await ctx.close();
+  });
+
   await test('links: no placeholders, and new-tab links are rel=noopener', async () => {
     const ctx = await browser.newContext(DESKTOP);
     for (const path of ROUTES) {
@@ -521,17 +575,67 @@ async function simTests(browser) {
     const toggle = page.getByRole('button', { name: 'Explore pipeline' });
     assert((await toggle.getAttribute('aria-expanded')) === 'false', 'playground not collapsed by default');
     assert(await page.locator('#playground').evaluate((el) => !!el.closest('[inert]')), 'collapsed playground is not inert');
+    const panelBox = () =>
+      page.locator('.expand-panel').evaluate((el) => ({ visibility: getComputedStyle(el).visibility, height: el.getBoundingClientRect().height }));
+    assert((await panelBox()).height < 2, 'the closed playground leaves a blank space');
     await testid(page, 'strip-action').click();
     await page.waitForTimeout(300);
     await toggle.click();
     assert((await page.getByRole('button', { name: 'Hide pipeline details' }).getAttribute('aria-expanded')) === 'true', 'toggle not expanded');
     assert(!(await page.locator('#playground').evaluate((el) => !!el.closest('[inert]'))), 'expanded playground is inert');
     assert((await page.locator('#playground [data-testid="run"]').getAttribute('aria-disabled')) === 'true', 'playground does not share the running state');
+    await page.waitForTimeout(600);
+    const open1 = await panelBox();
+    assert(open1.visibility === 'visible', `the open playground is invisible (visibility: ${open1.visibility})`);
+    assert(open1.height > 300, `the open playground is only ${open1.height}px tall`);
+    const runButton = page.locator('#playground [data-testid="run"]');
+    await runButton.scrollIntoViewIfNeeded();
+    const painted = await runButton.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return !!hit && el.contains(hit);
+    });
+    assert(painted, 'the open playground takes up space but is not drawn (blank area)');
     await waitRelease(page, 'v1.3.0');
     await waitText(page, '.strip__title', 'succeeded', 3000);
     await page.getByRole('button', { name: 'Hide pipeline details' }).click();
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(700);
     assert(await page.locator('#playground').evaluate((el) => !!el.closest('[inert]')), 'playground not inert after collapsing');
+    assert((await panelBox()).height < 2, 'the playground leaves a blank space after collapsing');
+    await page.getByRole('button', { name: 'Explore pipeline' }).click();
+    await page.waitForTimeout(600);
+    assert((await panelBox()).visibility === 'visible', 'the playground does not reopen');
+    await ctx.close();
+  });
+
+  await test('the Lab challenge: a release failing with HTTP 503 is restored by rollback, then explained', async () => {
+    const ctx = await browser.newContext(DESKTOP);
+    const page = await open(ctx, '/lab/');
+    const panel = page.getByTestId('challenge');
+    await testid(page, 'challenge-start').click();
+    await waitText(page, '[data-testid="challenge-status"]', 'rolling out to production', 3000);
+    assert((await page.locator('#lab-playground-env').inputValue()) === 'production', 'the challenge did not pick production');
+    await testid(page, 'skip').click();
+    await waitText(page, '[data-testid="challenge-status"]', 'HTTP 503', 3000);
+    assert(!(await panel.getByRole('heading', { name: 'Service restored.' }).count()), 'solved before any rollback');
+    await testid(page, 'rollback').click();
+    await testid(page, 'skip').click();
+    await waitRelease(page, 'v1.2.0', 3000);
+    await panel.getByRole('heading', { name: 'Service restored.' }).waitFor({ timeout: 3000 });
+    const explained = await page.locator('[data-testid="challenge-explain"] dt').allInnerTexts();
+    assert(explained.length === 4, `expected four explanations, got ${explained.length}`);
+    assert((await panel.innerText()).includes('Rolled back from v1.3.0 to v1.2.0'), 'the explanation names the wrong releases');
+    // Shipping the fix afterwards keeps the explanation on screen.
+    await testid(page, 'retry').click();
+    await testid(page, 'skip').click();
+    await waitRelease(page, 'v1.3.1', 3000);
+    assert((await panel.innerText()).includes('Rolled back from v1.3.0 to v1.2.0'), 'the explanation was lost after shipping the fix');
+    await panel.getByRole('button', { name: 'Close' }).click();
+    assert(await testid(page, 'challenge-start').isVisible(), 'closing does not return to the brief');
+    // A reset stops a running challenge.
+    await testid(page, 'challenge-start').click();
+    await testid(page, 'reset').click();
+    await waitText(page, '[data-testid="challenge"]', 'The challenge stopped', 2000);
     await ctx.close();
   });
 }
@@ -663,6 +767,13 @@ async function sceneTests(browser) {
     await page.locator('footer select').selectOption('off');
     await page.waitForFunction(() => !document.querySelector('.stage--pipeline canvas'), null, { timeout: 3000 });
     assert(await page.locator('.stage--pipeline .stage__poster').isVisible(), 'poster not shown with still images');
+    // Both fade out first (0.25 s and 0.3 s), then leave the page.
+    await page.waitForFunction(
+      () => ['.stage__controls', '.stage__hint'].every((s) => getComputedStyle(document.querySelector(`.stage--pipeline ${s}`)).visibility === 'hidden'),
+      null,
+      { timeout: 2000 },
+    );
+    assert((await page.getByRole('button', { name: 'Rotate left' }).count()) === 0, 'rotate buttons offered with still images');
     await page.locator('footer select').selectOption('auto');
     await stageReady(page, 'pipeline');
     await ctx.close();
@@ -675,6 +786,8 @@ async function sceneTests(browser) {
     for (const h of ['Engineering journey', 'Everyday toolkit', 'Things I build', 'Always learning']) {
       assert(await page.getByRole('heading', { name: h }).isVisible(), `missing card "${h}"`);
     }
+    const tops = await page.locator('.pastel-grid > *').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+    assert(tops.length === 4 && tops[0] === tops[1] && tops[2] === tops[3] && tops[2] > tops[0], `About cards are not two by two: ${tops.join(', ')}`);
     await ctx.close();
   });
 
@@ -730,6 +843,8 @@ async function noWebglTests() {
       await page.waitForTimeout(800);
       assert((await page.locator('canvas').count()) === 0, 'a canvas was created without WebGL');
       assert(await page.locator('.stage--pipeline .stage__poster').isVisible(), 'home poster not visible');
+      assert(await page.locator('.stage--pipeline .stage__hint').isHidden(), 'the drag hint shows without WebGL');
+      assert((await page.getByRole('button', { name: 'Rotate left' }).count()) === 0, 'rotate buttons offered without WebGL');
       assert(await page.locator('footer select').isDisabled(), 'graphics setting offered without WebGL');
       await testid(page, 'strip-action').click();
       await waitRelease(page, 'v1.3.0');

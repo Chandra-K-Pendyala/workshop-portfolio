@@ -56,10 +56,11 @@ const site = {
   resumeSummary: 'A short summary for the printable résumé.',
   caseStudies: [
     {
-      id: 'sample',
+      id: 'sample-case-study',
       result: 'A real result',
       title: 'A production case study',
       context: 'Production · Example Corp',
+      summary: 'One sentence about the work and its result.',
       problem: 'The problem, in one sentence.',
       action: 'What you did about it, in one or two sentences.',
       tags: ['Terraform'],

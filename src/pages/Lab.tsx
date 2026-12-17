@@ -1,11 +1,14 @@
 import { content } from '@/content';
+import { ChallengePanel } from '@/pipeline/Challenge';
+import { CHALLENGES } from '@/pipeline/challenges';
 import { Playground } from '@/pipeline/Playground';
 import { PipelineStage } from '@/scene/PipelineStage';
 import { ProjectCard } from '@/ui/common';
 
 /**
- * Lab experiments are data-driven: each entry names a working module. Only finished experiments are
- * listed, so there are no placeholder controls.
+ * Lab experiments are data-driven: each entry names a working module, and optional challenges come
+ * from CHALLENGES (src/pipeline/challenges.ts). Only finished ones are listed, so there are no
+ * placeholder controls.
  */
 const EXPERIMENTS = [{ id: 'deploy', title: 'Deploy, fail, recover' }] as const;
 
@@ -20,6 +23,10 @@ export function Lab() {
           <p className="lede" style={{ maxWidth: '38ch' }}>
             Run a simulated CI/CD deployment, see each stage in action, and handle a failure with a rollback.
           </p>
+          {/* Beside the 3D model, so the playground stays right under it. */}
+          {CHALLENGES.map((c) => (
+            <ChallengePanel key={c.id} challenge={c} playgroundId="lab-playground" />
+          ))}
         </div>
         <PipelineStage priority />
       </header>

@@ -24,6 +24,10 @@ export interface SiteContent {
   caseStudies: CaseStudy[];
   /** More production work, shown as a compact list under the case studies. Newest role first. */
   moreWork?: WorkItem[];
+  /** Headline figures under the home hero, each linked to its case study. */
+  impact?: ImpactStat[];
+  /** How I work: short principles, each with a real example where there is one. */
+  principles?: Principle[];
   /** Summary paragraph for the printable résumé. */
   resumeSummary: string;
   interests: string[];
@@ -131,12 +135,43 @@ export interface WorkItem {
   status?: string;
 }
 
+/** A production case study, results first, from the résumé only: no employer internals, no invented figures. */
 export interface CaseStudy {
+  /** Also the URL: /work/<id>/ (must not match a project id). */
   id: string;
+  /** The headline result, for example "17,000+ domains". */
   result: string;
   title: string;
+  /** Where it happened, for example "Production · current role". */
   context: string;
+  /** One sentence for cards and the page description. */
+  summary: string;
   problem: string;
+  /** What I did, in one or two sentences (the card). */
   action: string;
   tags: string[];
+  /** Also shown on the home page. */
+  featured?: boolean;
+  /** The detail page shows only what is verified: a missing part is left out, never filled in. */
+  role?: string;
+  approach?: string[];
+  validation?: string[];
+  outcome?: string[];
+}
+
+/** A headline figure under the home hero, linked to its evidence. */
+export interface ImpactStat {
+  value: string;
+  label: string;
+  /** What it covers or how it is counted. */
+  detail: string;
+  /** A page on this site, for example "/work/cloud-cost/". */
+  to?: string;
+}
+
+/** One engineering principle, tied to real work where possible. */
+export interface Principle {
+  title: string;
+  text: string;
+  example?: { label: string; to: string };
 }

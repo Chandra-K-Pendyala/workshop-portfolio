@@ -2,7 +2,7 @@ import { ArrowRight, Check, Mail } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { content } from '@/content';
-import type { Project } from '@/content/types';
+import type { CaseStudy, Project } from '@/content/types';
 import { Link } from '@/router';
 import { useSim } from '@/sim/store';
 import { GithubIcon, LinkedinIcon } from './BrandIcons';
@@ -105,6 +105,39 @@ export function WorkCard({ project }: { project: Project }) {
         <span className="work-card__more">
           Case study <ArrowRight size={17} aria-hidden="true" />
         </span>
+      </span>
+    </Link>
+  );
+}
+
+/** A production case study as a card that opens its page. Compact on the home page, with the problem on Work. */
+export function CaseCard({ study, compact = false }: { study: CaseStudy; compact?: boolean }) {
+  return (
+    <Link to={`/work/${study.id}/`} className="case-card case-card--link">
+      <span className="kind">{study.context}</span>
+      <span className="case-card__result">{study.result}</span>
+      <h3 className="h3">{study.title}</h3>
+      {compact ? (
+        <span className="muted">{study.summary}</span>
+      ) : (
+        <>
+          <dl>
+            <dt>Problem</dt>
+            <dd>{study.problem}</dd>
+            <dt>What I did</dt>
+            <dd>{study.action}</dd>
+          </dl>
+          <ul className="chips" aria-label="Technologies">
+            {study.tags.map((t) => (
+              <li key={t} className="chip">
+                {t}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <span className="work-card__more">
+        Read the case study <ArrowRight size={17} aria-hidden="true" />
       </span>
     </Link>
   );

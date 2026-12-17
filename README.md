@@ -4,9 +4,9 @@ The portfolio of a senior DevOps and infrastructure engineer, built around one i
 
 ## Pages
 
-- `/` Home: the headline and intro, the interactive 3D machine and a compact pipeline strip with a Deploy button and the six stages (Commit, Build, Test, Package, Deploy, Monitor). "Explore pipeline" opens the full playground in place, below the strip. Selected work, experience and contact follow.
-- `/work/` Work: personal projects, each with a case study at `/work/<id>/` (problem, approach, architecture, technologies, result and status), then production work and experience.
-- `/lab/` Lab: the full deployment playground, then personal builds.
+- `/` Home: the headline and intro, the interactive 3D machine and a compact pipeline strip with a Deploy button and the six stages (Commit, Build, Test, Package, Deploy, Monitor). "Explore pipeline" opens the full playground in place, below the strip. Then engineering impact (headline results, each linked to its evidence), selected professional work, personal projects, certifications and expertise, experience, engineering philosophy and contact.
+- `/work/` Work: professional case studies, each on its own page at `/work/<id>/` (problem, role, approach, validation and results, showing only the parts the content fills in), additional engineering work, personal projects with their own case studies (problem, approach, architecture, technologies, result and status), experience and education. Case study and project ids share `/work/<id>/`, so the build stops if one repeats.
+- `/lab/` Lab: the full deployment playground with an optional challenge (restore a release that fails its health checks without shipping another broken one, then read why the rollback worked), then personal builds. Challenges are entries in `src/pipeline/challenges.ts`.
 - `/about/` About: a short bio, a small 3D character scene and four cards (Engineering journey, Everyday toolkit, Things I build, Always learning).
 - `/resume/` Résumé: a printable page, hidden from search engines. The PDF download is printed from it.
 - Any other address gets the not-found page, served with a real 404 status in production.
@@ -64,7 +64,7 @@ npm run preview   # serves dist/ at http://127.0.0.1:4173
 ## Checks
 
 - `npm run typecheck` runs the TypeScript check, and `npm test` runs 27 unit tests of the simulation (every scenario, retry, rollback, version numbers, pause and skip, timing).
-- `npm run e2e` runs 36 browser checks against the build in the installed Google Chrome: the entrance, routes and navigation, every scenario, the 3D interactions, the no-WebGL and reduced-motion paths, the phone menu and touch, the email button, layout from 360 to 1440 pixels wide, landmarks, names and text contrast, no console errors, no requests that leave the machine, and nothing blocked by the live server's security policy (the CSP in `deploy/nginx.conf`). Add words to run only the tests whose names contain them, for example `npm run e2e -- entrance`.
+- `npm run e2e` runs 40 browser checks against the build in the installed Google Chrome: the entrance, routes and navigation, page order, case study pages, every scenario and the Lab challenge, the 3D interactions, the no-WebGL and reduced-motion paths, the phone menu and touch, the email button, layout from 360 to 1440 pixels wide, landmarks, names and text contrast, no console errors, no requests that leave the machine, and nothing blocked by the live server's security policy (the CSP in `deploy/nginx.conf`). Add words to run only the tests whose names contain them, for example `npm run e2e -- entrance`.
 - `npm run shots` takes screenshots of every page at 2x into `shots/review/`, with an `index.html` gallery. Add `-- --video` for a 1440 × 1240 recording of the playground.
 - Both start their own preview of the build, so run `npm run build` first.
 

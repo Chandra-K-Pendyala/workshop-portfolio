@@ -6,6 +6,7 @@ export type Route =
   | { name: 'home' }
   | { name: 'work' }
   | { name: 'project'; id: string }
+  | { name: 'case'; id: string }
   | { name: 'lab' }
   | { name: 'about' }
   | { name: 'resume' }
@@ -29,12 +30,13 @@ export function matchRoute(path: string): Route {
   if (p === '/resume/') return { name: 'resume' };
   const m = /^\/work\/([a-z0-9-]+)\/$/.exec(p);
   if (m && content.projects.some((x) => x.id === m[1])) return { name: 'project', id: m[1] };
+  if (m && content.caseStudies.some((x) => x.id === m[1])) return { name: 'case', id: m[1] };
   return { name: 'notfound' };
 }
 
 /** Which header tab a route belongs to. */
 export function navFor(route: Route): NavId | null {
-  if (route.name === 'project') return 'work';
+  if (route.name === 'project' || route.name === 'case') return 'work';
   if (route.name === 'home' || route.name === 'work' || route.name === 'lab' || route.name === 'about') return route.name;
   return null;
 }
@@ -55,12 +57,16 @@ export function routeMeta(route: Route): RouteMeta {
     case 'work':
       return {
         title: `Work${suffix}`,
-        description: `Personal projects and production results from ${person.firstName}'s infrastructure and DevOps work.`,
+        description: `Production case studies, more engineering work and personal projects from ${person.firstName}'s infrastructure and DevOps career.`,
         path: '/work/',
       };
     case 'project': {
       const p = content.projects.find((x) => x.id === route.id)!;
       return { title: `${p.title}${suffix}`, description: p.summary, path: `/work/${p.id}/` };
+    }
+    case 'case': {
+      const c = content.caseStudies.find((x) => x.id === route.id)!;
+      return { title: `${c.title}${suffix}`, description: c.summary, path: `/work/${c.id}/` };
     }
     case 'lab':
       return {
@@ -79,7 +85,15 @@ export function routeMeta(route: Route): RouteMeta {
 
 /** Every page the prerenderer writes (the 404 page separately). */
 export function prerenderPaths() {
-  return ['/', '/work/', ...content.projects.map((p) => `/work/${p.id}/`), '/lab/', '/about/', '/resume/'];
+  return [
+    '/',
+    '/work/',
+    ...content.caseStudies.map((c) => `/work/${c.id}/`),
+    ...content.projects.map((p) => `/work/${p.id}/`),
+    '/lab/',
+    '/about/',
+    '/resume/',
+  ];
 }
 
 export const siteUrl = meta.url.replace(/\/?$/, '/');

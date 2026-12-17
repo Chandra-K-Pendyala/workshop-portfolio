@@ -6,6 +6,7 @@ import { Home } from '@/pages/Home';
 import { Lab } from '@/pages/Lab';
 import { NotFound } from '@/pages/NotFound';
 import { ProjectPage } from '@/pages/Project';
+import { CaseStudyPage } from '@/pages/CaseStudy';
 import { ResumePage } from '@/pages/Resume';
 import { Work } from '@/pages/Work';
 import { loadPrefs } from '@/prefs';
@@ -23,6 +24,8 @@ function Page({ route }: { route: Route }) {
       return <Work />;
     case 'project':
       return <ProjectPage id={route.id} />;
+    case 'case':
+      return <CaseStudyPage id={route.id} />;
     case 'lab':
       return <Lab />;
     case 'about':
